@@ -58,6 +58,8 @@ const Motor=(()=>{
     }
     return c;
   }
-  return {K,KONU,KADEME,KATLAR:[...new Set(K.map(k=>k.kat))],sade,cevaplar,dene,puan,sorular,zar};
+  // Çevrimiçi oyunda iki tarafın verisi aynı mı diye bakılır
+  const surum=(()=>{let h=5381;for(const t of [V.kelimeler,...V.konular.map(k=>k[0]+k[3].join())])for(let i=0;i<t.length;i++)h=h*33^t.charCodeAt(i);return (h>>>0).toString(36)})();
+  return {surum,K,KONU,KADEME,KATLAR:[...new Set(K.map(k=>k.kat))],sade,cevaplar,dene,puan,sorular,zar};
 })();
 if(typeof module!=='undefined') module.exports=Motor;

@@ -76,5 +76,5 @@ const Sahne=(()=>{
     if(k>1)sac(i=>`<path d="M0-9 2.500-2.500 9 0 2.500 2.500 0 9-2.500 2.500-9 0-2.500-2.500Z" fill="${['#fff1b8','#ff9d86','#fff'][i%3]}" transform="scale(${1+k*.12})"/>`,4+k*3,80+k*14);
   }
   const oz=new ResizeObserver(boy);oz.observe(el);boy();
-  return {git(m){h=Math.max(0,m);if(az){d=h;ciz()}else if(!cal){if(Math.abs(h-d)>4)el.classList.add('dalis');cal=requestAnimationFrame(yuru)}},ciz,tepki};
+  return {dalgic,git(m){h=Math.max(0,m);if(az){d=h;ciz()}else if(!cal){if(Math.abs(h-d)>4)el.classList.add('dalis');cal=requestAnimationFrame(yuru)}},ciz,tepki};
 })();

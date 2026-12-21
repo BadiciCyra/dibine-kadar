@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Dibine Kadar</title>
-<meta name="claude:search" content="Türkçe bir nadir cevap bilgi yarışması oyunu. Soruya uyan bir cevap yazılır; cevap ne kadar nadirse sünger avcısı denizde o kadar derine iner. Günlük dalış, sonsuz mod, özel oyun, aynı cihazda parti modu, meydan okuma kodu ve konu keşfi var. Turkuaz denizde pirinç başlıklı dalgıç çizimi. Turkish rare-answer trivia word game.">
+<meta name="claude:search" content="Türkçe bir nadir cevap bilgi yarışması oyunu. Soruya uyan bir cevap yazılır; cevap ne kadar nadirse sünger avcısı denizde o kadar derine iner. Günlük dalış, sonsuz mod, özel oyun, aynı cihazda parti modu, yan yana dalgıçlarla çevrimiçi parti, meydan okuma kodu ve konu keşfi var. Turkuaz denizde pirinç başlıklı dalgıç çizimi. Turkish rare-answer trivia word game.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
@@ -15,11 +15,14 @@
   <button id="ev" type="button">Dibine Kadar</button>
   <nav><button type="button" data-git="kesfet">Keşfet</button><button type="button" data-git="nasil">Nasıl oynanır</button></nav>
 </header>
+<div id="yaris" aria-hidden="true"></div>
 <main id="ekran" aria-live="polite"><h1>Dibine Kadar</h1><p>Sorular yükleniyor…</p></main>
 <div id="duyuru" role="status"></div>
 <script src="veri.js"></script>
 <script src="motor.js"></script>
 <script src="sahne.js"></script>
+<script src="yaris.js"></script>
 <script src="oyun.js"></script>
+<script src="cevrimici.js"></script>
 </body>
 </html>

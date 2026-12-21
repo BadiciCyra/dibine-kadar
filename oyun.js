@@ -11,13 +11,13 @@ const ekran=(h,c='')=>{clearInterval(saat);E.className=c;E.innerHTML=h;scrollTo(
 const kopya=async t=>{try{await navigator.clipboard.writeText(t);duyur('Kopyalandı')}catch{const k=$('#elle');if(k){k.hidden=false;k.value=t;k.select()}duyur('Metni seçip kopyalayabilirsin')}};
 
 function ev(){
-  G=null;Sahne.git(0);
+  G=null;Cevrim.birak();if(location.hash.startsWith('#oda-'))history.replaceState(null,'',location.pathname+location.search);Sahne.git(0);
   const s=oku('ist',{oyun:0,rekor:0,top:0}),g=oku('gunluk',{}),b=g[gun()],ser=seri(g);
   ekran(`<div class="kart giris"><div><h1>Dibine Kadar</h1><p>Soruya uyan bir cevap yaz. Cevabın ne kadar az akla geliyorsa sünger avcısı o kadar derine iner.</p>
   <div class="ist"><div><b>${bin(s.rekor)} m</b>en derin dalış</div><div><b>${ser} gün</b>günlük seri</div><div><b>${rutbe(s.rekor)}</b>rütben</div></div></div>
   <div class="modlar"><button class="ana" data-is="gunluk">Günlük dalış<small>${b!=null?bin(b)+' m yaptın':'7 soru, herkese aynı'}</small></button>
   <button data-is="sonsuz">Sonsuz dalış<small>3 can</small></button><button data-git="ozel">Özel oyun<small>konu ve zorluk seç</small></button>
-  <button data-git="parti">Parti modu<small>aynı cihazda 2-8 kişi</small></button>
+  <button data-git="cevrim">Çevrimiçi parti<small>arkadaşlarınla canlı yarış</small></button><button data-git="parti">Parti modu<small>aynı cihazda 2-8 kişi</small></button>
   <form id="kodf" class="sira" style="flex-wrap:nowrap"><input id="kod" maxlength="8" autocomplete="off" placeholder="Meydan okuma kodu" aria-label="Meydan okuma kodu"><button>Dal</button></form></div></div>`);
   $('#kodf').onsubmit=e=>{e.preventDefault();const k=kodCoz($('#kod').value);k?basla(k):duyur('Bu kod geçerli değil')};
 }
@@ -102,13 +102,17 @@ function konu(id){
   $('#calis').onclick=()=>{basla({mod:'konu',adet:7});G.s=Array(7).fill(id);soru()};
 }
 function nasil(){Sahne.git(30);ekran(`<div class="kart"><h2>Nasıl oynanır</h2><p>Her soruda birçok doğru cevap var. İlk akla geleni yazarsan birkaç metre, kimsenin aklına gelmeyeni yazarsan 150 metreye kadar inersin. Yanlış tahminin cezası yok, süre bitene kadar dene.</p>
-<ul class="ornek">${M.KADEME.map((k,i)=>`<li><span>${k}</span><b>${['5-22','22-47','47-72','72-102','102-130','130-150'][i]} m</b></li>`).join('')}</ul><p>Türkçe karakter yazmasan da olur, küçük yazım hatalarını oyun düzeltir. Kelime sorularında yazım tam olmalı. Ünlü kişilerde soyadı yeter.</p><p>Süre 20 saniyeyle başlar, her soruda yarım saniye kısalır. Sonsuz dalışta üç canın var.</p>
+<ul class="ornek">${M.KADEME.map((k,i)=>`<li><span>${k}</span><b>${['5-22','22-47','47-72','72-102','102-130','130-150'][i]} m</b></li>`).join('')}</ul><p>Türkçe karakter yazmasan da olur, küçük yazım hatalarını oyun düzeltir. Kelime sorularında yazım tam olmalı. Ünlü kişilerde soyadı yeter.</p><p>Süre 20 saniyeyle başlar, her soruda yarım saniye kısalır. Sonsuz dalışta üç canın var.</p><p><b>Çevrimiçi partide</b> oda kurup kodu ya da linki arkadaşlarına yollarsın. Herkes aynı soruyu aynı anda cevaplar, dalgıçlar yan yana iner, en diptekinin tacı olur. Oda, kuran kişinin tarayıcısında yaşar; o kapatırsa oyun biter.</p>
 <h3>Cevaplar nereden geliyor?</h3><p class="kucuk">Şehir, kişi, film gibi listeler Wikidata'dan (CC0), nadirlik sırası Türkçe Vikipedi'nin son 60 günlük okunma sayılarından, sayısı eksik listelerde maddenin kaç dilde bulunduğundan. Kelimeler TDK yazım kılavuzundan ve Vikisözlük'ten derlenmiş açık listelerin kesişimi, sıklıkları OpenSubtitles tabanlı FrequencyWords listesinden (CC BY-SA 4.0). Meyve, yemek, deyim gibi listeler elle yazıldı ve sıralandı.</p><button class="ana" data-is="ev">Oynamaya dön</button></div>`,'duz')}
-const EK={ev,ozel,parti,kesfet,nasil};
+const EK={ev,ozel,parti,kesfet,nasil,cevrim:()=>Cevrim.giris()};
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(b.id==='ev')ev();else if(d.git)EK[d.git]();else if(d.konu)konu(d.konu);
+  if((b.id==='ev'||d.git)&&!Cevrim.izin())return;
+  if(b.id==='ev')ev();else if(d.git){Cevrim.birak();G=null;EK[d.git]()}else if(d.konu)konu(d.konu);
   else if(d.is==='ev')ev();else if(d.is==='sonsuz')basla({});else if(d.is==='gunluk')basla({mod:'gunluk',gun:gun(),tohum:'gunluk-'+gun(),adet:7})});
 window.claude?.hot?.snapshot?.(()=>({G}));
-const ac=d=>{if(d?.G){G=d.G;soru()}else ev()};
-window.claude?.hot?.ready?window.claude.hot.ready(ac):ac(window.claude?.hot?.data);
+const oda=()=>/^#oda-([A-Z0-9]{5})$/i.exec(location.hash)?.[1].toUpperCase();
+addEventListener('hashchange',()=>oda()&&!Cevrim.odada()&&Cevrim.giris(oda()));
+const ac=d=>{if(oda())Cevrim.giris(oda());else if(d?.G){G=d.G;soru()}else ev()};
+// cevrimici.js yüklenince DK.basla() çağrılır
+window.DK={ekran,esc,bin,duyur,kopya,oku,yaz,sec,ZOR,ev,basla:()=>window.claude?.hot?.ready?window.claude.hot.ready(ac):ac(window.claude?.hot?.data)};
 }

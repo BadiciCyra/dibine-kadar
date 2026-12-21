@@ -11,7 +11,7 @@ const Cevrim=(()=>{
   function giris(kod=''){
     birak();Sahne.git(60);
     if(window.claude){ekran(`<div class="kart"><h2>Çevrimiçi parti</h2><p>Bu önizleme sayfası oyuncuların birbirine bağlanmasına izin vermiyor. Çevrimiçi parti, oyunun kendi sitesinde çalışır.</p><button class="ana" data-git="parti">Aynı cihazda parti kur</button></div>`,'duz');return}
-    ekran(`<div class="kart"><h2>Çevrimiçi parti</h2><p>Herkes kendi telefonundan aynı soruyu aynı anda cevaplar. En derine inen kazanır. En çok ${COK} kişi.</p>
+    ekran(`<div class="kart"><h2>Çevrimiçi parti</h2><p>Herkes kendi telefonundan aynı soruyu aynı anda cevaplar. Nadir ve hızlı yazan daha derine iner: ilk yazanın metresi 1,3 ile, son yazanınki 0,8 ile çarpılır. En çok ${COK} kişi.</p>
     <label for="ad">Adın</label><input id="ad" maxlength="14" autocomplete="nickname" value="${esc(oku('ad',''))}">
     <div class="ikili"><form id="gir"><label for="oda">Oda kodu</label><div class="sira tek"><input id="oda" maxlength="5" autocomplete="off" autocapitalize="characters" placeholder="5 harfli kod" value="${esc(kod)}"><button class="${kod?'ana':''}">Odaya gir</button></div></form>
     <div><label>Arkadaşlarını çağır</label><button id="kur" class="${kod?'':'ana'}">Yeni oda kur</button></div></div>
@@ -50,12 +50,14 @@ const Cevrim=(()=>{
         o={no:ev.sayac=(ev.sayac||0)+1,kim:v.kim,ad,renk,m:0,durum:D.faz==='soru'?'':''};O.push(o)}
       Object.assign(o,{c,bagli:true,son:Date.now()});yolla(c,{t:'sen',no:o.no});yay();return}
     if(!o)return;o.son=Date.now();
-    if(v.t==='cevap')cevap(o,v.i,v.y);
+    if(v.t==='cevap')cevap(o,v.i,v.y,v.sn);
   }
-  function cevap(o,i,y){ // hakem: puanı her zaman oda sahibi hesaplar
+  function cevap(o,i,y,sn){ // hakem: puanı her zaman oda sahibi hesaplar
     if(D.faz!=='soru'||i!==D.i||o.durum)return;
     const r=typeof y==='string'&&y.length<120?Motor.dene(D.soru,y):null;if(y!==null&&!r)return;
-    o.durum='bitti';if(r)ev.verilen.set(o.no,r);yay();bittiMi();
+    o.durum='bitti';
+    // Oyuncunun kendi ölçtüğü süre internet gecikmesini siler; en çok 2 sn'lik düzeltme kabul edilir.
+    const gecen=Date.now()-ev.basla;if(r)ev.verilen.set(o.no,{...r,ms:Number.isFinite(sn)?Math.min(gecen,Math.max(gecen-2000,sn,300)):gecen});yay();bittiMi();
   }
   const bittiMi=()=>{if(D?.faz==='soru'&&O.every(o=>!o.bagli||o.durum))sonucla()};
   function basla(){
@@ -66,11 +68,12 @@ const Cevrim=(()=>{
   function ileri(){
     clearTimeout(ev.t);if(++D.i>=D.ayar.adet){D.faz='bitti';D.bitis=0;return yay()}
     ev.verilen.clear();for(const o of O)o.durum='';
-    D.faz='soru';D.soru=ev.sorular[D.i];D.sonuc=null;D.bitis=Date.now()+D.ayar.sure*1000;ev.t=setTimeout(sonucla,D.ayar.sure*1000+1500);yay();
+    D.faz='soru';D.soru=ev.sorular[D.i];D.sonuc=null;ev.basla=Date.now();D.bitis=Date.now()+D.ayar.sure*1000;ev.t=setTimeout(sonucla,D.ayar.sure*1000+1500);yay();
   }
   function sonucla(){
     if(D?.faz!=='soru')return;clearTimeout(ev.t);
-    D.sonuc=O.map(o=>{const r=ev.verilen.get(o.no);if(r)o.m+=r.metre;o.durum='';return{no:o.no,cevap:r?.ad??null,m:r?.metre??0,k:r?.kademe??-1}});
+    const hiz=[...ev.verilen].sort((a,b)=>a[1].ms-b[1].ms).map(x=>x[0]),kisi=O.filter(o=>o.bagli||ev.verilen.has(o.no)).length;
+    D.sonuc=O.map(o=>{const r=ev.verilen.get(o.no),s=hiz.indexOf(o.no),c=r?Motor.hizCarpani(s,kisi):1,m=r?Math.max(1,Math.round(r.metre*c)):0;o.m+=m;o.durum='';return{no:o.no,cevap:r?.ad??null,m,k:r?.kademe??-1,ham:r?.metre??0,c,sira:s,ms:r?Math.round(r.ms):0}});
     D.faz='ara';D.bitis=Date.now()+ARA;ev.t=setTimeout(ileri,ARA);yay();
   }
   function yay(){
@@ -99,7 +102,7 @@ const Cevrim=(()=>{
     setTimeout(()=>P===p&&!D&&!bag&&hata('Odaya girilemedi','Eşleştirme sunucusuna ulaşılamadı. Biraz sonra tekrar dene.'),20000);
   }
   const say=x=>Number.isFinite(x);
-  const gecerli=d=>d&&['lobi','soru','ara','bitti'].includes(d.faz)&&say(d.i)&&say(d.kalan)&&/^[A-Z0-9]{5}$/.test(d.kod)&&say(d.ayar?.adet)&&say(d.ayar.sure)&&(d.faz==='lobi'||d.faz==='bitti'||Motor.KONU.has(d.soru))&&Array.isArray(d.oyuncular)&&d.oyuncular.length>0&&d.oyuncular.length<=COK&&d.oyuncular.every(o=>say(o.no)&&say(o.renk)&&say(o.m)&&typeof o.ad==='string')&&(!d.sonuc||Array.isArray(d.sonuc)&&d.sonuc.every(s=>say(s.no)&&say(s.m)&&say(s.k)));
+  const gecerli=d=>d&&['lobi','soru','ara','bitti'].includes(d.faz)&&say(d.i)&&say(d.kalan)&&/^[A-Z0-9]{5}$/.test(d.kod)&&say(d.ayar?.adet)&&say(d.ayar.sure)&&(d.faz==='lobi'||d.faz==='bitti'||Motor.KONU.has(d.soru))&&Array.isArray(d.oyuncular)&&d.oyuncular.length>0&&d.oyuncular.length<=COK&&d.oyuncular.every(o=>say(o.no)&&say(o.renk)&&say(o.m)&&typeof o.ad==='string')&&(!d.sonuc||Array.isArray(d.sonuc)&&d.sonuc.every(s=>say(s.no)&&say(s.m)&&say(s.k)&&say(s.ham)&&say(s.c)&&say(s.sira)&&say(s.ms)));
 
   // ---- Ekranlar (iki taraf için ortak) ----
   const kisi=no=>D.oyuncular.find(o=>o.no===no),sirali=()=>[...D.oyuncular].sort((a,b)=>b.m-a.m),nokta=o=>`<i class="renk" style="background:${Yaris.RENK[(o.renk|0)%8][0]}"></i>`;
@@ -123,7 +126,7 @@ const Cevrim=(()=>{
   const geri=(bar,T)=>{clearInterval(saat);saat=setInterval(()=>{const b=$(bar);if(!D||!b)return clearInterval(saat);const p=Math.max(0,Math.min(1,(D.bitis-Date.now())/T));b.firstChild.style.transform=`scaleX(${p})`;b.classList.toggle('az',p<.3&&D.faz==='soru');if(!p){clearInterval(saat);if(D.faz==='soru')gonder(null,true)}},80)};
   let gonder=()=>{};
   function soru(){
-    const k=Motor.KONU.get(D.soru),i=D.i;let bitti=false;
+    const k=Motor.KONU.get(D.soru),i=D.i,basladi=performance.now();let bitti=false;
     ekran(`<div class="kart"><div class="ust"><span>Soru ${i+1} / ${D.ayar.adet}</span><span id="bek"></span></div><div class="sure"><i></i></div><h2>${esc(k.soru)}</h2>
     <form class="cevap"><input id="c" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="Cevabın" placeholder="Cevabını yaz"><button class="ana">Dal</button></form><p class="ipucu"></p><div class="sira"><button type="button" id="pas">Pas geç</button>${ayrilma}</div></div>`,'yaris');
     const c=$('#c');c.focus({preventScroll:true});
@@ -131,7 +134,7 @@ const Cevrim=(()=>{
       if(sureDoldu)y=c.value.trim()&&Motor.dene(k.id,c.value)?c.value:null;
       if(y!==null){r=Motor.dene(k.id,y);if(!r){$('.ipucu').textContent=`"${y.trim()}" listede yok, tekrar dene`;Yaris.duygu(ben,'sasir');c.select();return}}
       bitti=true;c.disabled=true;$('form.cevap button').disabled=true;$('#pas').disabled=true;$('.ipucu').textContent=r?`${r.ad} gönderildi. Diğerleri bekleniyor.`:'Bu soruyu geçtin. Diğerleri bekleniyor.';
-      if(ben===0)cevap(O[0],i,y);else yolla(bag,{t:'cevap',i,y})};
+      const sn=performance.now()-basladi;if(ben===0)cevap(O[0],i,y,sn);else yolla(bag,{t:'cevap',i,y,sn})};
     $('form.cevap').onsubmit=e=>{e.preventDefault();if(c.value.trim())gonder(c.value)};$('#pas').onclick=()=>gonder(null);
     if(kisi(ben)?.durum){bitti=true;c.disabled=true;$('.ipucu').textContent='Cevabın alındı. Diğerleri bekleniyor.'}
     geri('.sure',D.ayar.sure*1000);durum();
@@ -139,8 +142,8 @@ const Cevrim=(()=>{
   function durum(){const b=$('#bek');if(b){const L=D.oyuncular.filter(o=>o.bagli);b.textContent=`${L.filter(o=>o.durum).length} / ${L.length} cevapladı`}}
   function ara(){
     const L=[...D.sonuc].filter(s=>kisi(s.no)).sort((a,b)=>b.m-a.m),n=D.i+1>=D.ayar.adet;
-    ekran(`<div class="kart"><div class="ust"><span>Soru ${D.i+1} / ${D.ayar.adet}</span><span>${n?'Sonuç geliyor':'Sıradaki soru geliyor'}</span></div><div class="sure"><i></i></div><h2>${L[0]?.m?`En nadir cevap: ${esc(L[0].cevap)}`:'Kimse bilemedi'}</h2><p>${esc(Motor.KONU.get(D.soru).soru)}</p>
-    <ul class="ornek">${L.map(s=>`<li><span>${nokta(kisi(s.no))}<b>${esc(kisi(s.no).ad)}</b>: ${s.cevap?esc(s.cevap)+', '+(Motor.KADEME[s.k]||'').toLocaleLowerCase('tr'):'boş geçti'}</span><b>+${s.m} m</b></li>`).join('')}</ul><div class="sira">${ben===0?`<button class="ana" id="ileri">${n?'Sonucu göster':'Beklemeden geç'}</button>`:''}${ayrilma}</div></div>`,'yaris');
+    ekran(`<div class="kart"><div class="ust"><span>Soru ${D.i+1} / ${D.ayar.adet}</span><span>${n?'Sonuç geliyor':'Sıradaki soru geliyor'}</span></div><div class="sure"><i></i></div><h2>${L[0]?.m?`Turun en iyisi: ${esc(kisi(L[0].no).ad)}`:'Kimse bilemedi'}</h2><p>${esc(Motor.KONU.get(D.soru).soru)}</p>
+    <ul class="ornek">${L.map(s=>`<li><span>${nokta(kisi(s.no))}<b>${esc(kisi(s.no).ad)}</b>: ${s.cevap?esc(s.cevap)+`<small class="hiz">${s.sira===0?'İlk yazan':s.sira+1+'. yazan'}, ${(s.ms/1000).toLocaleString('tr-TR',{maximumFractionDigits:1,minimumFractionDigits:1})} sn: ${s.ham} m × ${s.c.toLocaleString('tr-TR')}</small>`:'boş geçti'}</span><b>+${s.m} m</b></li>`).join('')}</ul><div class="sira">${ben===0?`<button class="ana" id="ileri">${n?'Sonucu göster':'Beklemeden geç'}</button>`:''}${ayrilma}</div></div>`,'yaris');
     if(ben===0)$('#ileri').onclick=()=>ileri();geri('.sure',ARA);for(const s of L)Yaris.duygu(s.no,s.cevap?'sevin':'uzul');
   }
   function bitti(){

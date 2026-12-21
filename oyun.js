@@ -54,7 +54,7 @@ function bitir(k,r){
   G.gec.push({k:k.id,ad:r?.ad??null,m:r?.metre??0,t:r?.kademe??-1});
   if(r)h.m+=r.metre;else if(!G.a.adet)h.can--;
   Sahne.git(h.m);Sahne.tepki(r?r.kademe:'bos');
-  const {ad}=M.cevaplar(k.id),n=ad.length,ORN=[0,.35,.72,.9,.97].map(q=>Math.min(n-1,Math.round(n**q)-1)).filter((x,i,a)=>a.indexOf(x)===i&&ad[x]!==r?.ad);
+  const {ad,cek}=M.cevaplar(k.id),n=ad.length,ORN=[0,.35,.72,.9,.97].map(q=>Math.max(0,Math.min(cek-1,Math.round(cek**q)-1))).filter((x,i,a)=>a.indexOf(x)===i&&ad[x]!==r?.ad);
   const devam=G.o?G.o.some(x=>x.can>0)&&!(G.a.tur&&G.i+1>=G.a.tur*G.o.length):G.a.adet?G.i+1<G.a.adet:G.can>0;
   ekran(`<div class="kart">${r?`<div class="metre">+${r.metre} m</div><h2>${esc(r.ad)}: ${M.KADEME[r.kademe].toLocaleLowerCase('tr')}</h2><p>${bin(n)} cevap içinde akla gelme sırası ${bin(r.sira+1)}.</p><div class="kademe">${M.KADEME.map((_,i)=>`<span class="${i<r.kademe?'dolu':i===r.kademe?'son':''}"></span>`).join('')}</div>`:`<h2>${G.a.adet?'Bu soru boş geçti':'Bir can gitti'}</h2><p>${esc(k.soru)}</p>`}
   <h3>Başka ne denebilirdi?</h3><ul class="ornek">${ORN.map(i=>{const p=M.puan(i,n);return `<li><span>${esc(ad[i])}</span><b>${p.metre} m</b></li>`}).join('')}</ul><button class="ana" id="ileri">${devam?'Sonraki soru':'Sonucu gör'}</button></div>`,'oyun');
@@ -91,9 +91,9 @@ function parti(){
   $('form').onsubmit=e=>{e.preventDefault();const o=[...E.querySelectorAll('.oyuncular input')].map(i=>i.value.trim()).filter(Boolean);if(o.length<2)return duyur('En az iki isim yaz');yaz('parti',o);const x=alan(e.target);basla({...x,tur:x.adet,adet:0,mod:'parti',oyuncular:o})};
 }
 function kesfet(){
-  Sahne.git(200);const L=M.K.filter(k=>!k.nadir);
-  ekran(`<div class="kart"><h2>Konuları keşfet</h2><p>${L.length} ana konu ve bunlardan türeyen ${M.K.length-L.length} harf sorusu var.</p><input id="ara" type="search" placeholder="Konu ara" aria-label="Konu ara"><div class="konular"></div></div>`,'duz');
-  const c=()=>{const s=M.sade($('#ara').value);$('.konular').innerHTML=L.filter(k=>M.sade(k.soru+k.kat).includes(s)).map(k=>`<button type="button" data-konu="${k.id}">${esc(k.soru)}<small>${k.kat}</small></button>`).join('')||'<p>Bu aramaya uyan konu yok.</p>'};$('#ara').oninput=c;c();
+  Sahne.git(200);const L=M.K;
+  ekran(`<div class="kart"><h2>Konuları keşfet</h2><p>${bin(L.length)} soru var.</p><input id="ara" type="search" placeholder="Konu ara" aria-label="Konu ara"><div class="konular"></div></div>`,'duz');
+  const c=()=>{const s=M.sade($('#ara').value),U=L.filter(k=>M.sade(k.soru+k.kat).includes(s));$('.konular').innerHTML=U.slice(0,120).map(k=>`<button type="button" data-konu="${k.id}">${esc(k.soru)}<small>${k.kat}</small></button>`).join('')+(U.length>120?`<p>${bin(U.length)} konudan ilk 120'si görünüyor, aramayı daralt.</p>`:'')||'<p>Bu aramaya uyan konu yok.</p>'};$('#ara').oninput=c;c();
 }
 function konu(id){
   const k=M.KONU.get(id),{ad}=M.cevaplar(id),n=Math.min(ad.length,300);
@@ -102,8 +102,8 @@ function konu(id){
   $('#calis').onclick=()=>{basla({mod:'konu',adet:7});G.s=Array(7).fill(id);soru()};
 }
 function nasil(){Sahne.git(30);ekran(`<div class="kart"><h2>Nasıl oynanır</h2><p>Her soruda birçok doğru cevap var. İlk akla geleni yazarsan birkaç metre, kimsenin aklına gelmeyeni yazarsan 150 metreye kadar inersin. Yanlış tahminin cezası yok, süre bitene kadar dene.</p>
-<ul class="ornek">${M.KADEME.map((k,i)=>`<li><span>${k}</span><b>${['5-22','22-47','47-72','72-102','102-130','130-150'][i]} m</b></li>`).join('')}</ul><p>Türkçe karakter yazmasan da olur, küçük yazım hatalarını oyun düzeltir. Kelime sorularında yazım tam olmalı. Ünlü kişilerde soyadı yeter.</p><p>Süre 20 saniyeyle başlar, her soruda yarım saniye kısalır. Sonsuz dalışta üç canın var.</p><p><b>Çevrimiçi partide</b> oda kurup kodu ya da linki arkadaşlarına yollarsın. Herkes aynı soruyu aynı anda cevaplar, dalgıçlar yan yana iner, en diptekinin tacı olur. Oda, kuran kişinin tarayıcısında yaşar; o kapatırsa oyun biter.</p>
-<h3>Cevaplar nereden geliyor?</h3><p class="kucuk">Şehir, kişi, film gibi listeler Wikidata'dan (CC0), nadirlik sırası Türkçe Vikipedi'nin son 60 günlük okunma sayılarından, sayısı eksik listelerde maddenin kaç dilde bulunduğundan. Kelimeler TDK yazım kılavuzundan ve Vikisözlük'ten derlenmiş açık listelerin kesişimi, sıklıkları OpenSubtitles tabanlı FrequencyWords listesinden (CC BY-SA 4.0). Meyve, yemek, deyim gibi listeler elle yazıldı ve sıralandı.</p><button class="ana" data-is="ev">Oynamaya dön</button></div>`,'duz')}
+<ul class="ornek">${M.KADEME.map((k,i)=>`<li><span>${k}</span><b>${['5-22','22-47','47-72','72-102','102-130','130-150'][i]} m</b></li>`).join('')}</ul><p>Türkçe karakter yazmasan da olur, küçük yazım hatalarını oyun düzeltir. Kelime sorularında yazım tam olmalı. Ünlü kişilerde soyadı yeter.</p><p>Süre 20 saniyeyle başlar, her soruda yarım saniye kısalır. Sonsuz dalışta üç canın var.</p><p><b>Çevrimiçi partide</b> oda kurup kodu ya da linki arkadaşlarına yollarsın. Herkes aynı soruyu aynı anda cevaplar, dalgıçlar yan yana iner, en diptekinin tacı olur. Hız da önemli: ilk doğru yazanın metresi 1,3 ile, son yazanınki 0,8 ile çarpılır. Oda, kuran kişinin tarayıcısında yaşar; o kapatırsa oyun biter.</p>
+<h3>Cevaplar nereden geliyor?</h3><p class="kucuk">Şehir, kişi, film gibi listeler Wikidata'dan (CC0), nadirlik sırası Türkçe Vikipedi'nin son 60 günlük okunma sayılarından, sayısı eksik listelerde maddenin kaç dilde bulunduğundan tahmin edilir. Kelimeler TDK yazım kılavuzundan ve Vikisözlük'ten derlenmiş açık listelerden, sıklıkları OpenSubtitles tabanlı FrequencyWords listesinden (CC BY-SA 4.0). Meyve, yemek, deyim gibi listeler elle yazıldı ve sıralandı.</p><button class="ana" data-is="ev">Oynamaya dön</button></div>`,'duz')}
 const EK={ev,ozel,parti,kesfet,nasil,cevrim:()=>Cevrim.giris()};
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if((b.id==='ev'||d.git)&&!Cevrim.izin())return;

@@ -8,7 +8,7 @@ while time.time()<end:
     O1='il ilce trdizi trsarkici troyuncu trfilm trkulup trfutbolcu tryazar ulke baskent trnehir trgol trdag truni antikkent sadrazam element dizi film futbolcu'.split()
     CAP={'trfilm':600,'troyuncu':600,'trdizi':450}
     fs=sorted(glob.glob(W+'/*.json'),key=lambda f:(O1+[os.path.basename(f)[:-5]]).index(os.path.basename(f)[:-5]))
-    for f in fs: ts+=[x[1] for x in json.load(open(f))][:CAP.get(os.path.basename(f)[:-5],250)]
+    for f in fs: ts+=[x[1] for x in json.load(open(f))][:CAP.get(os.path.basename(f)[:-5],9999)]
     todo=[t for t in dict.fromkeys(ts) if t not in pv]
     if not todo:
         if os.path.exists(W+'/DONE'): break
